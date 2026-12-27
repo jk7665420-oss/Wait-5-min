@@ -1188,6 +1188,16 @@
                   </div>
                 </div>
 
+                <div class="tr-report-meme" id="tr-report-meme" aria-label="Funny traffic meme">
+                  <div class="meme-badge-row">
+                    <span class="meme-tag" id="tr-report-meme-tag">Friend Circle</span>
+                    <button type="button" class="text-btn" id="tr-report-meme-next">Another meme</button>
+                  </div>
+                  <p class="meme-top" id="tr-report-meme-top"></p>
+                  <div class="meme-scene" id="tr-report-meme-scene" aria-hidden="true"></div>
+                  <p class="meme-bottom" id="tr-report-meme-bottom"></p>
+                </div>
+
                 <div class="report-actions">
                   <button type="button" class="btn btn-secondary btn-sm" id="tr-copy-report-btn">Copy Report</button>
                   <button type="button" class="btn btn-secondary btn-sm" id="tr-report-overview-btn">Back to Dashboard</button>
@@ -1214,6 +1224,30 @@
               <div class="tracker-tip-box mvp-note-box">
                 <strong>Manual Input Disclaimer</strong>
                 <p>This MVP uses the traffic condition and delay minutes you enter manually. It does not pull live GPS, real-time road congestion, or turn-by-turn navigation routes.</p>
+              </div>
+
+              <!-- Friend Circle & Siblings Meme Corner -->
+              <div class="meme-corner" aria-label="Friend circle and siblings traffic memes">
+                <div class="meme-corner-head">
+                  <h4 class="meme-corner-title">Meme Corner</h4>
+                  <div class="meme-filter-pills" role="tablist" aria-label="Meme category filter">
+                    <button type="button" class="meme-pill active" data-meme-filter="all">All</button>
+                    <button type="button" class="meme-pill" data-meme-filter="friends">Friends</button>
+                    <button type="button" class="meme-pill" data-meme-filter="siblings">Siblings</button>
+                  </div>
+                </div>
+                <div class="meme-card" id="tr-side-meme-card">
+                  <span class="meme-tag" id="tr-side-meme-tag">Friend Circle</span>
+                  <p class="meme-top" id="tr-side-meme-top"></p>
+                  <div class="meme-scene" id="tr-side-meme-scene" aria-hidden="true"></div>
+                  <p class="meme-bottom" id="tr-side-meme-bottom"></p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm btn-block" id="tr-next-meme-btn">
+                  Next Meme
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
               </div>
             </aside>
           </div>

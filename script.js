@@ -1022,6 +1022,109 @@
     ]
   };
 
+  // Friend Circle & Siblings Memes (zero external image dependencies)
+  const TRAFFIC_MEMES = [
+    {
+      category: 'friends',
+      tag: 'Friend Circle',
+      top: 'BRO: "I AM LITERALLY 5 MIN AWAY"',
+      emojis: '📱🧍‍♂️🚿',
+      caption: 'GPS: Still at home',
+      bottom: 'Meanwhile: Still putting on one sock.'
+    },
+    {
+      category: 'friends',
+      tag: 'Friend Circle',
+      top: 'GROUP CHAT: "LEAVE AT 6:00 PM SHARP"',
+      emojis: '🕕😴💬',
+      caption: '6:42 PM · 14 unread messages',
+      bottom: '"Guys… who is actually leaving first?"'
+    },
+    {
+      category: 'friends',
+      tag: 'Friend Circle',
+      top: 'WHEN THE FRIEND WHO LIVES 5 MIN AWAY ARRIVES LAST',
+      emojis: '🏠🚶‍♂️🚦',
+      caption: '100% real excuse energy',
+      bottom: '"Traffic decided to join your journey!"'
+    },
+    {
+      category: 'friends',
+      tag: 'Friend Circle',
+      top: 'FRIEND: "NO TRAFFIC TODAY, TRUST ME"',
+      emojis: '🤝🚗🛑',
+      caption: '10 minutes later…',
+      bottom: 'Bumper-to-bumper festival at every signal.'
+    },
+    {
+      category: 'siblings',
+      tag: 'Siblings',
+      top: 'YOUNGER SIBLING: "READY IN 2 MINUTES!"',
+      emojis: '⏱️🪞👟',
+      caption: '30 minutes elapsed',
+      bottom: 'Suddenly cannot find either slipper.'
+    },
+    {
+      category: 'siblings',
+      tag: 'Siblings',
+      top: 'ME: "CAN I BORROW THE BIKE FOR 5 MIN?"',
+      emojis: '🛵💨⛽',
+      caption: 'Returns 2 hours later',
+      bottom: 'Fuel bar: blinking for its life.'
+    },
+    {
+      category: 'siblings',
+      tag: 'Siblings',
+      top: 'SIBLING IN PASSENGER SEAT: "I KNOW A SHORTCUT"',
+      emojis: '🗺️👉🚧',
+      caption: '+25 min extra delay',
+      bottom: 'Welcome to the Heavy Traffic club.'
+    },
+    {
+      category: 'siblings',
+      tag: 'Siblings',
+      top: 'OLDER SIBLING: "GET IN, I’M LEAVING WITHOUT YOU"',
+      emojis: '🚗😤⏳',
+      caption: 'Reversing at 0.5 km/h',
+      bottom: 'Counts to 3 in slow motion.'
+    }
+  ];
+
+  let memeFilter = 'all';
+  let sideMemeIdx = 0;
+  let reportMemeIdx = 2;
+
+  function getFilteredMemes() {
+    if (memeFilter === 'all') return TRAFFIC_MEMES;
+    return TRAFFIC_MEMES.filter((m) => m.category === memeFilter);
+  }
+
+  function renderMemeTo(prefix, meme) {
+    const tagEl = $(`#${prefix}-tag`);
+    const topEl = $(`#${prefix}-top`);
+    const sceneEl = $(`#${prefix}-scene`);
+    const bottomEl = $(`#${prefix}-bottom`);
+    if (!tagEl || !meme) return;
+    tagEl.textContent = meme.tag;
+    topEl.textContent = meme.top;
+    sceneEl.innerHTML = `${meme.emojis}<small>${escapeHtml(meme.caption)}</small>`;
+    bottomEl.textContent = meme.bottom;
+  }
+
+  function renderSideMeme() {
+    const list = getFilteredMemes();
+    if (list.length === 0) return;
+    sideMemeIdx = sideMemeIdx % list.length;
+    renderMemeTo('tr-side-meme', list[sideMemeIdx]);
+  }
+
+  function renderReportMeme(forceIndex) {
+    if (typeof forceIndex === 'number') {
+      reportMemeIdx = forceIndex % TRAFFIC_MEMES.length;
+    }
+    renderMemeTo('tr-report-meme', TRAFFIC_MEMES[reportMemeIdx]);
+  }
+
   function getConditionBadgeClass(condition) {
     if (condition === 'Smooth traffic') return 'status-ok';
     if (condition === 'Moderate traffic') return 'status-warn';
@@ -1137,7 +1240,28 @@
     trForm.hidden = true;
     trActive.hidden = true;
     trReport.hidden = false;
+    renderReportMeme(Math.floor(Math.random() * TRAFFIC_MEMES.length));
   }
+
+  // Bind Meme Corner interactions
+  $$('[data-meme-filter]').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      memeFilter = pill.dataset.memeFilter;
+      sideMemeIdx = 0;
+      $$('[data-meme-filter]').forEach((p) => p.classList.toggle('active', p === pill));
+      renderSideMeme();
+    });
+  });
+
+  $('#tr-next-meme-btn').addEventListener('click', () => {
+    const list = getFilteredMemes();
+    sideMemeIdx = (sideMemeIdx + 1) % list.length;
+    renderSideMeme();
+  });
+
+  $('#tr-report-meme-next').addEventListener('click', () => {
+    renderReportMeme((reportMemeIdx + 1) % TRAFFIC_MEMES.length);
+  });
 
   // Bind Traffic Mode interactions
   $('#traffic-back-overview').addEventListener('click', () => switchDashView('overview'));
@@ -1335,6 +1459,8 @@
   // Initial render (strictly zero values when no data)
   initTrafficDefaults();
   updateTrafficEstimates();
+  renderSideMeme();
+  renderReportMeme();
   renderStats();
   renderRecentActivity();
   renderHistory();
