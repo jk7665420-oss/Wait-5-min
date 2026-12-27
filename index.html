@@ -996,6 +996,229 @@
           </div>
         </section>
 
+        <!-- ========== VIEW 2B: PHASE 4 — TRAFFIC & JOURNEY TRACKING MODULE ========== -->
+        <section id="dash-view-traffic" class="dash-view" aria-labelledby="traffic-view-title" hidden>
+          <div class="tracker-view-header">
+            <button type="button" class="back-pill-btn" id="traffic-back-overview">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M19 12H5m6 6-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Back to Overview
+            </button>
+            <span class="mvp-disclaimer-pill">Manual Estimate MVP · No live GPS / fake traffic data</span>
+          </div>
+
+          <div class="tracker-layout">
+            <div class="dash-panel tracker-main-panel">
+              <div class="tracker-heading-row">
+                <div class="mode-icon mode-icon-blue" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                    <path d="M5 17h14M6 11l2-5h8l2 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <rect x="4" y="11" width="16" height="6" rx="2" stroke="currentColor" stroke-width="2" />
+                    <circle cx="8" cy="19" r="1.5" fill="currentColor" />
+                    <circle cx="16" cy="19" r="1.5" fill="currentColor" />
+                  </svg>
+                </div>
+                <div>
+                  <h2 id="traffic-view-title" class="tracker-title">Traffic Mode – Plan Your Journey. Track Your Delay.</h2>
+                  <p class="tracker-sub">Estimate your travel time, report traffic delays and understand when you may reach your destination.</p>
+                </div>
+              </div>
+
+              <!-- Journey Planner Form -->
+              <form id="traffic-form" novalidate>
+                <div class="form-group">
+                  <label for="tr-name" class="form-label">Traveller Name</label>
+                  <input type="text" id="tr-name" class="form-input" placeholder="e.g., Priya Nair" required maxlength="60" />
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="tr-start" class="form-label">Starting Location</label>
+                    <input type="text" id="tr-start" class="form-input" placeholder="e.g., Home / Sector 12" required maxlength="80" />
+                  </div>
+                  <div class="form-group">
+                    <label for="tr-dest" class="form-label">Destination</label>
+                    <input type="text" id="tr-dest" class="form-input" placeholder="e.g., Tech Park / Main Campus" required maxlength="80" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Travel Method</label>
+                  <div class="travel-method-grid" role="radiogroup" aria-label="Travel method">
+                    <button type="button" class="method-pill active" data-travel-method="Bike" aria-pressed="true">Bike</button>
+                    <button type="button" class="method-pill" data-travel-method="Car" aria-pressed="false">Car</button>
+                    <button type="button" class="method-pill" data-travel-method="Bus" aria-pressed="false">Bus</button>
+                    <button type="button" class="method-pill" data-travel-method="Auto" aria-pressed="false">Auto</button>
+                    <button type="button" class="method-pill" data-travel-method="Walking" aria-pressed="false">Walking</button>
+                  </div>
+                </div>
+
+                <div class="form-row-3">
+                  <div class="form-group">
+                    <label for="tr-departure" class="form-label">Planned Departure</label>
+                    <input type="time" id="tr-departure" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="tr-duration" class="form-label">Expected Duration (min)</label>
+                    <input type="number" id="tr-duration" class="form-input" min="1" max="720" value="25" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="tr-expected-arrival" class="form-label">Expected Arrival</label>
+                    <input type="time" id="tr-expected-arrival" class="form-input input-readonly" readonly />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Reported Traffic Condition</label>
+                  <div class="traffic-condition-grid" role="radiogroup" aria-label="Reported traffic condition">
+                    <button type="button" class="traffic-cond-card active" data-traffic-condition="Smooth traffic" aria-pressed="true">
+                      <span class="cond-dot cond-smooth" aria-hidden="true"></span>
+                      <strong>Smooth traffic</strong>
+                      <span>Clear road</span>
+                    </button>
+                    <button type="button" class="traffic-cond-card" data-traffic-condition="Moderate traffic" aria-pressed="false">
+                      <span class="cond-dot cond-moderate" aria-hidden="true"></span>
+                      <strong>Moderate traffic</strong>
+                      <span>Some slowdowns</span>
+                    </button>
+                    <button type="button" class="traffic-cond-card" data-traffic-condition="Heavy traffic" aria-pressed="false">
+                      <span class="cond-dot cond-heavy" aria-hidden="true"></span>
+                      <strong>Heavy traffic</strong>
+                      <span>Slow crawl</span>
+                    </button>
+                    <button type="button" class="traffic-cond-card" data-traffic-condition="Severe traffic" aria-pressed="false">
+                      <span class="cond-dot cond-severe" aria-hidden="true"></span>
+                      <strong>Severe traffic</strong>
+                      <span>Major jam</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="tr-extra-delay" class="form-label">Additional Estimated Delay (minutes)</label>
+                  <div class="delay-input-row">
+                    <input type="number" id="tr-extra-delay" class="form-input" min="0" max="360" value="0" />
+                    <div class="preset-row delay-presets">
+                      <button type="button" class="preset-btn" data-delay-preset="0">0m</button>
+                      <button type="button" class="preset-btn" data-delay-preset="5">+5m</button>
+                      <button type="button" class="preset-btn" data-delay-preset="10">+10m</button>
+                      <button type="button" class="preset-btn" data-delay-preset="20">+20m</button>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="form-error" id="tr-error" role="alert" hidden></p>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block" id="tr-start-btn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <polygon points="6,4 20,12 6,20" fill="currentColor" />
+                  </svg>
+                  Start Journey
+                </button>
+              </form>
+
+              <!-- Active Journey Tracker -->
+              <div id="tr-active" class="active-tracker" hidden>
+                <div class="active-meta">
+                  <span class="mode-badge" id="tr-active-method">Bike</span>
+                  <span class="status-badge status-ok" id="tr-active-cond">Smooth traffic</span>
+                </div>
+                <div class="route-banner" id="tr-active-route">Start &rarr; Destination</div>
+                <p class="active-expected-text" id="tr-active-meta">Traveller · Departure → Estimated Arrival</p>
+
+                <div class="countdown-display">
+                  <span class="countdown-label" id="tr-countdown-label">Remaining Time</span>
+                  <div class="countdown-clock" id="tr-countdown-clock">00:25:00</div>
+                  <div class="countdown-bar-track" aria-hidden="true">
+                    <div class="countdown-bar-fill" id="tr-countdown-bar" style="width: 100%"></div>
+                  </div>
+                  <div class="tr-live-eta-row">
+                    <span>Expected: <strong id="tr-live-expected">--:--</strong></span>
+                    <span>Estimated Arrival: <strong id="tr-live-estimated">--:--</strong></span>
+                  </div>
+                </div>
+
+                <div class="active-actions">
+                  <button type="button" class="btn btn-success btn-block" id="tr-mark-arrived-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    Mark Arrival &amp; View Final Report
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-block btn-sm" id="tr-cancel-btn">
+                    Cancel Journey
+                  </button>
+                </div>
+              </div>
+
+              <!-- Final Journey Report -->
+              <div id="tr-report" class="report-card" hidden>
+                <div class="report-top">
+                  <span class="status-badge" id="tr-report-badge">Traffic Delay</span>
+                  <span class="report-delta" id="tr-report-total-delay">0 min</span>
+                </div>
+                <h3 class="report-title" id="tr-report-title">Traffic decided to join your journey!</h3>
+                <p class="report-message" id="tr-report-message"></p>
+
+                <div class="tr-report-grid">
+                  <div class="tr-report-cell">
+                    <span>Starting Location</span>
+                    <strong id="tr-rep-start">-</strong>
+                  </div>
+                  <div class="tr-report-cell">
+                    <span>Destination</span>
+                    <strong id="tr-rep-dest">-</strong>
+                  </div>
+                  <div class="tr-report-cell">
+                    <span>Expected Arrival</span>
+                    <strong id="tr-rep-expected">-</strong>
+                  </div>
+                  <div class="tr-report-cell">
+                    <span>Actual Arrival</span>
+                    <strong id="tr-rep-actual">-</strong>
+                  </div>
+                  <div class="tr-report-cell">
+                    <span>Traffic Delay (Reported)</span>
+                    <strong id="tr-rep-traffic-delay">-</strong>
+                  </div>
+                  <div class="tr-report-cell">
+                    <span>Total Journey Delay</span>
+                    <strong id="tr-rep-journey-delay">-</strong>
+                  </div>
+                </div>
+
+                <div class="report-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="tr-copy-report-btn">Copy Report</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="tr-report-overview-btn">Back to Dashboard</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="tr-new-journey-btn">Plan Another Journey</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Side Live Estimate Summary Card -->
+            <aside class="dash-panel tracker-side-panel" aria-label="Estimated arrival summary">
+              <h3 class="dash-card-title">Estimated Arrival Summary</h3>
+              <div class="eta-summary-box">
+                <span class="eta-summary-label">Estimated Arrival Time</span>
+                <strong class="eta-summary-time" id="tr-summary-eta">--:--</strong>
+                <span class="eta-formula-caption">Departure + Expected duration + Reported delay</span>
+              </div>
+              <div class="eta-breakdown">
+                <div class="eta-row"><span>Planned departure</span><strong id="tr-sum-dep">--:--</strong></div>
+                <div class="eta-row"><span>Expected travel duration</span><strong id="tr-sum-dur">25 min</strong></div>
+                <div class="eta-row"><span>Expected arrival</span><strong id="tr-sum-exp">--:--</strong></div>
+                <div class="eta-row"><span>Reported additional delay</span><strong id="tr-sum-delay">+0 min</strong></div>
+                <div class="eta-row"><span>Traffic condition</span><strong id="tr-sum-cond">Smooth traffic</strong></div>
+              </div>
+              <div class="tracker-tip-box mvp-note-box">
+                <strong>Manual Input Disclaimer</strong>
+                <p>This MVP uses the traffic condition and delay minutes you enter manually. It does not pull live GPS, real-time road congestion, or turn-by-turn navigation routes.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
         <!-- ========== VIEW 3: FULL HISTORY ========== -->
         <section id="dash-view-history" class="dash-view" aria-labelledby="history-view-title" hidden>
           <div class="dash-section-head dash-section-head-row">

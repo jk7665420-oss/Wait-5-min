@@ -406,6 +406,7 @@
 
   const viewOverview = $('#dash-view-overview');
   const viewTracker = $('#dash-view-tracker');
+  const viewTraffic = $('#dash-view-traffic');
   const viewHistory = $('#dash-view-history');
 
   const trackerForm = $('#tracker-form');
@@ -488,7 +489,8 @@
     currentDashView = target;
 
     viewOverview.hidden = target !== 'overview';
-    viewTracker.hidden = !(target === 'student' || target === 'traffic' || target === 'office');
+    viewTracker.hidden = !(target === 'student' || target === 'office');
+    viewTraffic.hidden = target !== 'traffic';
     viewHistory.hidden = target !== 'history';
 
     setActiveSidebarNav(target);
@@ -497,7 +499,11 @@
       $('#dash-topbar-sub').textContent = 'Track classes, commutes, and work arrivals from one clean workspace.';
       renderStats();
       renderRecentActivity();
-    } else if (target === 'student' || target === 'traffic' || target === 'office') {
+    } else if (target === 'traffic') {
+      $('#dash-topbar-sub').textContent = 'Traffic Mode · Plan your journey and estimate arrival using manual inputs.';
+      initTrafficDefaults();
+      updateTrafficEstimates();
+    } else if (target === 'student' || target === 'office') {
       populateModeForm(target);
       if (!expectedTimeInput.value) setDefaultExpectedTime(15);
       $('#dash-topbar-sub').textContent = `${MODE_META[target].label} · Ready to record your next arrival.`;
@@ -786,8 +792,19 @@
   });
 
   function showReportCard(record) {
+    if (record.mode === 'traffic' && record.startLocation && record.destination) {
+      viewOverview.hidden = true;
+      viewTracker.hidden = true;
+      viewHistory.hidden = true;
+      viewTraffic.hidden = false;
+      setActiveSidebarNav('traffic');
+      showTrafficReport(record);
+      return;
+    }
+
     if (viewTracker.hidden) {
       viewOverview.hidden = true;
+      viewTraffic.hidden = true;
       viewHistory.hidden = true;
       viewTracker.hidden = false;
       populateModeForm(record.mode);
@@ -967,7 +984,357 @@
     showToast('All tracking records cleared.');
   });
 
+  // ---------- Phase 4: Traffic & Journey Tracking Module ----------
+  const trForm = $('#traffic-form');
+  const trActive = $('#tr-active');
+  const trReport = $('#tr-report');
+  const trNameInput = $('#tr-name');
+  const trStartInput = $('#tr-start');
+  const trDestInput = $('#tr-dest');
+  const trDepartureInput = $('#tr-departure');
+  const trDurationInput = $('#tr-duration');
+  const trExpectedInput = $('#tr-expected-arrival');
+  const trExtraDelayInput = $('#tr-extra-delay');
+  const trError = $('#tr-error');
+
+  let trMethod = 'Bike';
+  let trCondition = 'Smooth traffic';
+  let trSession = null;
+  let trInterval = null;
+  let trLastReportText = '';
+
+  const TRAFFIC_FUNNY_MESSAGES = {
+    'Smooth traffic': [
+      'Traffic stayed calm today — a rare collectible moment!',
+      'Clear roads ahead. Even your alarm clock is impressed.'
+    ],
+    'Moderate traffic': [
+      'Traffic decided to join your journey!',
+      'A few slowdowns kept things interesting, but you made it through.'
+    ],
+    'Heavy traffic': [
+      'Traffic decided to join your journey!',
+      'Your journey doubled as a scenic parking-lot tour.'
+    ],
+    'Severe traffic': [
+      'Traffic decided to join your journey!',
+      'Traffic didn’t just join your journey — it tried to co-pilot it.'
+    ]
+  };
+
+  function getConditionBadgeClass(condition) {
+    if (condition === 'Smooth traffic') return 'status-ok';
+    if (condition === 'Moderate traffic') return 'status-warn';
+    return 'status-late';
+  }
+
+  function parseDepartureDate(hhmm) {
+    const [hh, mm] = (hhmm || toHHMM(new Date())).split(':').map(Number);
+    const d = new Date();
+    d.setHours(hh, mm, 0, 0);
+    return d;
+  }
+
+  function initTrafficDefaults() {
+    if (!trDepartureInput.value) {
+      trDepartureInput.value = toHHMM(new Date());
+    }
+  }
+
+  function computeTrafficTimes() {
+    const depDate = parseDepartureDate(trDepartureInput.value);
+    const durationMin = Math.max(1, parseInt(trDurationInput.value, 10) || 25);
+    const extraDelayMin = Math.max(0, parseInt(trExtraDelayInput.value, 10) || 0);
+
+    const expectedDate = new Date(depDate.getTime() + durationMin * 60000);
+    const estimatedDate = new Date(expectedDate.getTime() + extraDelayMin * 60000);
+
+    return { depDate, durationMin, extraDelayMin, expectedDate, estimatedDate };
+  }
+
+  function updateTrafficEstimates() {
+    const { depDate, durationMin, extraDelayMin, expectedDate, estimatedDate } = computeTrafficTimes();
+    const expHHMM = toHHMM(expectedDate);
+    const estHHMM = toHHMM(estimatedDate);
+
+    trExpectedInput.value = expHHMM;
+    $('#tr-summary-eta').textContent = formatTime24To12(estHHMM);
+    $('#tr-sum-dep').textContent = formatTime24To12(toHHMM(depDate));
+    $('#tr-sum-dur').textContent = `${durationMin} min`;
+    $('#tr-sum-exp').textContent = formatTime24To12(expHHMM);
+    $('#tr-sum-delay').textContent = `+${extraDelayMin} min`;
+    $('#tr-sum-cond').textContent = trCondition;
+  }
+
+  function showTrafficFormView() {
+    trForm.hidden = false;
+    trActive.hidden = true;
+    trReport.hidden = true;
+    clearInterval(trInterval);
+    trInterval = null;
+    trSession = null;
+  }
+
+  function updateTrafficCountdown() {
+    if (!trSession) return;
+    const now = Date.now();
+    const remainingSec = Math.ceil((trSession.estimatedTimestamp - now) / 1000);
+    const totalSec = Math.max(1, Math.ceil((trSession.estimatedTimestamp - trSession.startTimestamp) / 1000));
+    const clockEl = $('#tr-countdown-clock');
+    const labelEl = $('#tr-countdown-label');
+    const barFill = $('#tr-countdown-bar');
+
+    if (remainingSec > 0) {
+      labelEl.textContent = 'Remaining Time';
+      clockEl.textContent = formatHMS(remainingSec);
+      clockEl.classList.remove('late', 'warn');
+      if (remainingSec <= 120) clockEl.classList.add('warn');
+      const pct = Math.max(4, Math.min(100, (remainingSec / totalSec) * 100));
+      barFill.style.width = `${pct}%`;
+      barFill.style.background = '';
+    } else {
+      const lateSec = Math.abs(remainingSec);
+      labelEl.textContent = 'Past Estimated Arrival';
+      clockEl.textContent = `+${formatHMS(lateSec)}`;
+      clockEl.classList.remove('warn');
+      clockEl.classList.add('late');
+      barFill.style.width = '100%';
+      barFill.style.background = '#ef4444';
+    }
+  }
+
+  function showTrafficReport(record) {
+    const badge = $('#tr-report-badge');
+    badge.textContent = record.statusLabel;
+    badge.className = `status-badge ${record.statusClass}`;
+
+    const totalDelayMin = Math.round(Math.max(0, record.delaySeconds) / 60);
+    $('#tr-report-total-delay').textContent =
+      record.delaySeconds < -30
+        ? `${Math.abs(Math.round(record.delaySeconds / 60))}m early`
+        : `${totalDelayMin} min delay`;
+
+    $('#tr-report-title').textContent = record.reportTitle || 'Traffic decided to join your journey!';
+    $('#tr-report-message').textContent = `"${record.reportMessage}"`;
+
+    $('#tr-rep-start').textContent = record.startLocation || '-';
+    $('#tr-rep-dest').textContent = record.destination || '-';
+    $('#tr-rep-expected').textContent = formatTime24To12(record.expectedTime);
+    $('#tr-rep-actual').textContent = formatTime24To12(record.actualTime);
+    $('#tr-rep-traffic-delay').textContent = `${record.reportedDelayMin ?? 0} min (${record.trafficCondition || 'Smooth traffic'})`;
+    $('#tr-rep-journey-delay').textContent = formatDelayShort(record.delaySeconds);
+
+    trLastReportText = [
+      `BAS 5 MIN Traffic Report`,
+      `Traveller: ${record.travellerName || 'Traveller'} (${record.travelMethod || 'Travel'})`,
+      `Route: ${record.startLocation} -> ${record.destination}`,
+      `Expected Arrival: ${formatTime24To12(record.expectedTime)} | Actual Arrival: ${formatTime24To12(record.actualTime)}`,
+      `Traffic Delay (Reported): ${record.reportedDelayMin ?? 0} min (${record.trafficCondition || 'Manual'})`,
+      `Total Journey Delay: ${formatDelayShort(record.delaySeconds)}`,
+      `"${record.reportMessage}"`
+    ].join('\n');
+
+    trForm.hidden = true;
+    trActive.hidden = true;
+    trReport.hidden = false;
+  }
+
+  // Bind Traffic Mode interactions
+  $('#traffic-back-overview').addEventListener('click', () => switchDashView('overview'));
+
+  $$('.method-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      trMethod = btn.dataset.travelMethod;
+      $$('.method-pill').forEach((p) => {
+        const active = p === btn;
+        p.classList.toggle('active', active);
+        p.setAttribute('aria-pressed', String(active));
+      });
+    });
+  });
+
+  $$('.traffic-cond-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      trCondition = card.dataset.trafficCondition;
+      $$('.traffic-cond-card').forEach((c) => {
+        const active = c === card;
+        c.classList.toggle('active', active);
+        c.setAttribute('aria-pressed', String(active));
+      });
+      updateTrafficEstimates();
+    });
+  });
+
+  $$('[data-delay-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      trExtraDelayInput.value = btn.dataset.delayPreset;
+      updateTrafficEstimates();
+    });
+  });
+
+  [trDepartureInput, trDurationInput, trExtraDelayInput].forEach((input) => {
+    input.addEventListener('input', updateTrafficEstimates);
+    input.addEventListener('change', updateTrafficEstimates);
+  });
+
+  trForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const travellerName = trNameInput.value.trim();
+    const startLocation = trStartInput.value.trim();
+    const destination = trDestInput.value.trim();
+    const durationVal = parseInt(trDurationInput.value, 10);
+
+    if (!travellerName) {
+      trError.textContent = 'Please enter the traveller name.';
+      trError.hidden = false;
+      trNameInput.focus();
+      return;
+    }
+    if (!startLocation || !destination) {
+      trError.textContent = 'Please enter both a starting location and a destination.';
+      trError.hidden = false;
+      (!startLocation ? trStartInput : trDestInput).focus();
+      return;
+    }
+    if (!durationVal || durationVal < 1) {
+      trError.textContent = 'Please enter a valid expected travel duration in minutes.';
+      trError.hidden = false;
+      trDurationInput.focus();
+      return;
+    }
+
+    trError.hidden = true;
+    const { depDate, durationMin, extraDelayMin, expectedDate, estimatedDate } = computeTrafficTimes();
+
+    trSession = {
+      travellerName,
+      startLocation,
+      destination,
+      travelMethod: trMethod,
+      trafficCondition: trCondition,
+      departureTime: toHHMM(depDate),
+      durationMin,
+      reportedDelayMin: extraDelayMin,
+      expectedTime: toHHMM(expectedDate),
+      expectedTimestamp: expectedDate.getTime(),
+      estimatedTime: toHHMM(estimatedDate),
+      estimatedTimestamp: estimatedDate.getTime(),
+      startTimestamp: Date.now()
+    };
+
+    $('#tr-active-method').textContent = trMethod;
+    const condBadge = $('#tr-active-cond');
+    condBadge.textContent = trCondition;
+    condBadge.className = `status-badge ${getConditionBadgeClass(trCondition)}`;
+    $('#tr-active-route').innerHTML = `${escapeHtml(startLocation)} &rarr; ${escapeHtml(destination)}`;
+    $('#tr-active-meta').textContent =
+      `${travellerName} · Depart ${formatTime24To12(trSession.departureTime)} · +${extraDelayMin}m reported delay`;
+    $('#tr-live-expected').textContent = formatTime24To12(trSession.expectedTime);
+    $('#tr-live-estimated').textContent = formatTime24To12(trSession.estimatedTime);
+
+    trForm.hidden = true;
+    trReport.hidden = true;
+    trActive.hidden = false;
+
+    updateTrafficCountdown();
+    clearInterval(trInterval);
+    trInterval = setInterval(updateTrafficCountdown, 1000);
+    showToast('Journey started! Tracking remaining time.');
+  });
+
+  $('#tr-cancel-btn').addEventListener('click', () => {
+    showTrafficFormView();
+    showToast('Journey cancelled.');
+  });
+
+  $('#tr-mark-arrived-btn').addEventListener('click', () => {
+    if (!trSession) return;
+    clearInterval(trInterval);
+    trInterval = null;
+
+    const now = new Date();
+    const totalJourneyDelaySec = Math.round((now.getTime() - trSession.expectedTimestamp) / 1000);
+    const hasTrafficDelay = trSession.reportedDelayMin > 0 || trSession.trafficCondition !== 'Smooth traffic';
+
+    let statusLabel = 'On Time';
+    let statusClass = 'status-ok';
+    if (totalJourneyDelaySec < -30) {
+      statusLabel = 'Early Arrival';
+      statusClass = 'status-ok';
+    } else if (totalJourneyDelaySec > 300) {
+      statusLabel = 'Delayed';
+      statusClass = 'status-late';
+    } else if (totalJourneyDelaySec > 30 || hasTrafficDelay) {
+      statusLabel = 'BAS 5 MIN';
+      statusClass = 'status-warn';
+    }
+
+    const reportTitle = hasTrafficDelay
+      ? 'Traffic decided to join your journey!'
+      : 'Smooth journey recorded!';
+    const pool = TRAFFIC_FUNNY_MESSAGES[trSession.trafficCondition] || TRAFFIC_FUNNY_MESSAGES['Moderate traffic'];
+    const reportMessage = pool[0];
+
+    const record = {
+      id: `traffic-${Date.now()}`,
+      mode: 'traffic',
+      category: trSession.travelMethod,
+      travelMethod: trSession.travelMethod,
+      travellerName: trSession.travellerName,
+      startLocation: trSession.startLocation,
+      destination: trSession.destination,
+      location: `${trSession.startLocation} → ${trSession.destination}`,
+      activity: `${trSession.startLocation} → ${trSession.destination}`,
+      trafficCondition: trSession.trafficCondition,
+      reportedDelayMin: trSession.reportedDelayMin,
+      expectedTime: trSession.expectedTime,
+      actualTime: toHHMM(now),
+      delaySeconds: totalJourneyDelaySec,
+      reason: `${trSession.trafficCondition} (+${trSession.reportedDelayMin} min reported)`,
+      statusLabel,
+      statusClass,
+      reportTitle,
+      reportMessage,
+      date: formatDateStamp(now)
+    };
+
+    history.unshift(record);
+    saveHistory(history);
+    renderStats();
+    renderRecentActivity();
+    renderHistory();
+
+    showTrafficReport(record);
+    showToast('Arrival marked! Final journey report saved.');
+  });
+
+  $('#tr-copy-report-btn').addEventListener('click', () => {
+    if (!trLastReportText) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(trLastReportText).then(
+        () => showToast('Journey report copied to clipboard!'),
+        () => showToast('Could not copy automatically.')
+      );
+    } else {
+      showToast('Report ready to share!');
+    }
+  });
+
+  $('#tr-report-overview-btn').addEventListener('click', () => switchDashView('overview'));
+
+  $('#tr-new-journey-btn').addEventListener('click', () => {
+    trStartInput.value = '';
+    trDestInput.value = '';
+    trExtraDelayInput.value = '0';
+    trDepartureInput.value = toHHMM(new Date());
+    updateTrafficEstimates();
+    showTrafficFormView();
+    trStartInput.focus();
+  });
+
   // Initial render (strictly zero values when no data)
+  initTrafficDefaults();
+  updateTrafficEstimates();
   renderStats();
   renderRecentActivity();
   renderHistory();
