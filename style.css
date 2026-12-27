@@ -3087,3 +3087,133 @@ svg {
   color: #fde68a;
   line-height: 1.35;
 }
+
+
+/* ==========================================================================
+   PHASE 5 — OFFICE TRACKING MODULE
+   ========================================================================== */
+
+.office-stats-grid {
+  margin-bottom: 24px;
+}
+
+.off-stat-name {
+  font-size: 1.15rem;
+  word-break: break-word;
+}
+
+.office-type-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.office-type-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-white);
+  text-align: left;
+  transition: all 0.18s ease;
+}
+
+.office-type-card strong {
+  font-size: 0.85rem;
+  color: var(--navy);
+}
+
+.office-type-card span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.office-type-card:hover {
+  border-color: var(--violet);
+}
+
+.office-type-card.active {
+  border-color: var(--violet);
+  background: #f5f3ff;
+  box-shadow: var(--shadow-xs);
+}
+
+.office-presets {
+  margin-top: -6px;
+  margin-bottom: 18px;
+}
+
+.office-steps-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-size: 0.86rem;
+  color: var(--text-body);
+}
+
+.office-steps-list strong {
+  color: var(--violet);
+  margin-right: 4px;
+}
+
+.office-recent-mini {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.office-mini-heading {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 10px;
+}
+
+.office-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.office-mini-item {
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.82rem;
+}
+
+.office-mini-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.office-mini-item-top strong {
+  color: var(--navy);
+  font-size: 0.84rem;
+}
+
+.office-mini-item span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.office-mini-empty {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+@media (max-width: 760px) {
+  .office-type-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

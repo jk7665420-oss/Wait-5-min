@@ -1253,6 +1253,260 @@
           </div>
         </section>
 
+        <!-- ========== VIEW 2C: PHASE 5 — OFFICE TRACKING MODULE ========== -->
+        <section id="dash-view-office" class="dash-view" aria-labelledby="office-view-title" hidden>
+          <div class="tracker-view-header">
+            <button type="button" class="back-pill-btn" id="office-back-overview">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M19 12H5m6 6-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Back to Overview
+            </button>
+            <span class="mvp-disclaimer-pill">Local records only · Not connected to company attendance systems</span>
+          </div>
+
+          <!-- Office Mode Statistics (strictly user records, starts at 0) -->
+          <div class="dash-stats-grid office-stats-grid" aria-label="Office punctuality statistics">
+            <article class="dash-stat-card">
+              <div class="dash-stat-icon stat-icon-indigo" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <rect x="3" y="7" width="18" height="13" rx="2" stroke="currentColor" stroke-width="2" />
+                  <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" />
+                </svg>
+              </div>
+              <div>
+                <span class="dash-stat-label">Total Meetings Tracked</span>
+                <strong class="dash-stat-value" id="off-stat-total">0</strong>
+              </div>
+            </article>
+            <article class="dash-stat-card">
+              <div class="dash-stat-icon stat-icon-amber" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+                  <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div>
+                <span class="dash-stat-label">Average Arrival Delay</span>
+                <strong class="dash-stat-value" id="off-stat-avg">0 min</strong>
+              </div>
+            </article>
+            <article class="dash-stat-card">
+              <div class="dash-stat-icon stat-icon-green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div>
+                <span class="dash-stat-label">On-Time Meetings</span>
+                <strong class="dash-stat-value stat-green" id="off-stat-ontime">0</strong>
+              </div>
+            </article>
+            <article class="dash-stat-card">
+              <div class="dash-stat-icon stat-icon-blue" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.3 7.2 17.9l.9-5.4-3.9-3.8 5.4-.8L12 3z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div>
+                <span class="dash-stat-label">Most Punctual Employee</span>
+                <strong class="dash-stat-value off-stat-name" id="off-stat-mvp">&mdash;</strong>
+              </div>
+            </article>
+          </div>
+
+          <div class="tracker-layout">
+            <div class="dash-panel tracker-main-panel">
+              <div class="tracker-heading-row">
+                <div class="mode-icon mode-icon-violet" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="7" width="18" height="13" rx="2" stroke="currentColor" stroke-width="2" />
+                    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <div>
+                  <h2 id="office-view-title" class="tracker-title">Office Mode – Make Every Meeting Count.</h2>
+                  <p class="tracker-sub">Track your office arrival, meeting schedules and team punctuality.</p>
+                </div>
+              </div>
+
+              <!-- Office Tracking Form -->
+              <form id="office-form" novalidate>
+                <div class="form-group">
+                  <label class="form-label">Tracking Category</label>
+                  <div class="office-type-grid" role="radiogroup" aria-label="Office tracking category">
+                    <button type="button" class="office-type-card active" data-office-type="Office Arrival Tracking" aria-pressed="true">
+                      <strong>Office Arrival</strong>
+                      <span>Daily check-in</span>
+                    </button>
+                    <button type="button" class="office-type-card" data-office-type="Team Meeting Tracking" aria-pressed="false">
+                      <strong>Team Meeting</strong>
+                      <span>Sync &amp; review</span>
+                    </button>
+                    <button type="button" class="office-type-card" data-office-type="Daily Stand-up Tracking" aria-pressed="false">
+                      <strong>Daily Stand-up</strong>
+                      <span>Quick morning check</span>
+                    </button>
+                    <button type="button" class="office-type-card" data-office-type="Client Meeting Tracking" aria-pressed="false">
+                      <strong>Client Meeting</strong>
+                      <span>External session</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="off-name" class="form-label">Employee Name</label>
+                    <input type="text" id="off-name" class="form-input" placeholder="e.g., Rohan Mehta" required maxlength="60" />
+                  </div>
+                  <div class="form-group">
+                    <label for="off-dept" class="form-label">Department</label>
+                    <input type="text" id="off-dept" class="form-input" placeholder="e.g., Engineering / Design" required maxlength="60" />
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="off-company" class="form-label">Company / Office Name</label>
+                    <input type="text" id="off-company" class="form-input" placeholder="e.g., NovaTech HQ" required maxlength="80" />
+                  </div>
+                  <div class="form-group">
+                    <label for="off-activity" class="form-label">Meeting / Work Activity</label>
+                    <input type="text" id="off-activity" class="form-input" placeholder="e.g., Q4 Planning Stand-up" required maxlength="80" />
+                  </div>
+                </div>
+
+                <div class="form-row-3">
+                  <div class="form-group">
+                    <label for="off-date" class="form-label">Scheduled Date</label>
+                    <input type="date" id="off-date" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="off-start" class="form-label">Scheduled Start Time</label>
+                    <input type="time" id="off-start" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="off-expected" class="form-label">Expected Arrival Time</label>
+                    <input type="time" id="off-expected" class="form-input" required />
+                  </div>
+                </div>
+
+                <div class="preset-row office-presets" aria-label="Quick expected arrival presets">
+                  <button type="button" class="preset-btn" data-off-preset="1">+1 min (Demo)</button>
+                  <button type="button" class="preset-btn" data-off-preset="5">+5 min</button>
+                  <button type="button" class="preset-btn" data-off-preset="15">+15 min</button>
+                  <button type="button" class="preset-btn" data-off-preset="30">+30 min</button>
+                </div>
+
+                <p class="form-error" id="off-error" role="alert" hidden></p>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block" id="off-start-btn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <polygon points="6,4 20,12 6,20" fill="currentColor" />
+                  </svg>
+                  Start Office Countdown
+                </button>
+              </form>
+
+              <!-- Active Office Countdown -->
+              <div id="off-active" class="active-tracker" hidden>
+                <div class="active-meta">
+                  <span class="mode-badge" id="off-active-type">Team Meeting</span>
+                  <span class="status-badge status-ok" id="off-active-status">On Track</span>
+                </div>
+                <h3 class="active-activity-name" id="off-active-activity">Meeting</h3>
+                <p class="active-expected-text" id="off-active-meta">Employee · Department · Company</p>
+
+                <div class="countdown-display">
+                  <span class="countdown-label" id="off-countdown-label">Time Remaining</span>
+                  <div class="countdown-clock" id="off-countdown-clock">00:15:00</div>
+                  <div class="countdown-bar-track" aria-hidden="true">
+                    <div class="countdown-bar-fill" id="off-countdown-bar" style="width: 100%"></div>
+                  </div>
+                  <div class="tr-live-eta-row">
+                    <span>Scheduled: <strong id="off-live-sched">--:--</strong></span>
+                    <span>Expected Arrival: <strong id="off-live-exp">--:--</strong></span>
+                  </div>
+                </div>
+
+                <div class="active-actions">
+                  <button type="button" class="btn btn-success btn-block" id="off-mark-arrived-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    Record Actual Arrival &amp; Generate Report
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-block btn-sm" id="off-cancel-btn">
+                    Cancel Activity
+                  </button>
+                </div>
+              </div>
+
+              <!-- Office Final Report -->
+              <div id="off-report" class="report-card" hidden>
+                <div class="report-top">
+                  <span class="status-badge" id="off-report-badge">On Time</span>
+                  <span class="report-delta" id="off-report-delta">0m</span>
+                </div>
+                <h3 class="report-title" id="off-report-title">Your meeting started. Your chair is still waiting!</h3>
+                <p class="report-message" id="off-report-message"></p>
+
+                <div class="tr-report-grid">
+                  <div class="tr-report-cell">
+                    <span>Employee</span>
+                    <strong id="off-rep-employee">-</strong>
+                  </div>
+                  <div class="tr-report-cell">
+                    <span>Department &amp; Office</span>
+                    <strong id="off-rep-org">-</strong>
+                  </div>
+                  <div class="tr-report-cell">
+                    <span>Meeting / Activity</span>
+                    <strong id="off-rep-activity">-</strong>
+                  </div>
+                  <div class="tr-report-cell">
+                    <span>Scheduled Date &amp; Start</span>
+                    <strong id="off-rep-sched">-</strong>
+                  </div>
+                  <div class="tr-report-cell">
+                    <span>Expected Arrival</span>
+                    <strong id="off-rep-exp">-</strong>
+                  </div>
+                  <div class="tr-report-cell">
+                    <span>Actual Arrival</span>
+                    <strong id="off-rep-actual">-</strong>
+                  </div>
+                </div>
+
+                <div class="report-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="off-copy-report-btn">Copy Report</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="off-report-overview-btn">Back to Dashboard</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="off-new-btn">Track Another</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Side Panel: Professional Punctuality Note & Recent Office Logs -->
+            <aside class="dash-panel tracker-side-panel" aria-label="Office punctuality summary">
+              <h3 class="dash-card-title">Workflow Overview</h3>
+              <ul class="office-steps-list">
+                <li><strong>1.</strong> Create an office or meeting activity</li>
+                <li><strong>2.</strong> Set scheduled start &amp; expected arrival</li>
+                <li><strong>3.</strong> Start the countdown and check in</li>
+                <li><strong>4.</strong> Review delay or early arrival report</li>
+              </ul>
+              <div class="tracker-tip-box mvp-note-box">
+                <strong>Privacy &amp; Scope</strong>
+                <p>All office records are created manually by you and stored locally via <code>localStorage</code>. BAS 5 MIN does not connect to any company attendance or HR system.</p>
+              </div>
+              <div class="office-recent-mini">
+                <h4 class="office-mini-heading">Recent Office Records</h4>
+                <div id="off-recent-list" class="office-recent-list"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
         <!-- ========== VIEW 3: FULL HISTORY ========== -->
         <section id="dash-view-history" class="dash-view" aria-labelledby="history-view-title" hidden>
           <div class="dash-section-head dash-section-head-row">

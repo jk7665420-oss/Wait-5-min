@@ -407,6 +407,7 @@
   const viewOverview = $('#dash-view-overview');
   const viewTracker = $('#dash-view-tracker');
   const viewTraffic = $('#dash-view-traffic');
+  const viewOffice = $('#dash-view-office');
   const viewHistory = $('#dash-view-history');
 
   const trackerForm = $('#tracker-form');
@@ -489,8 +490,9 @@
     currentDashView = target;
 
     viewOverview.hidden = target !== 'overview';
-    viewTracker.hidden = !(target === 'student' || target === 'office');
+    viewTracker.hidden = target !== 'student';
     viewTraffic.hidden = target !== 'traffic';
+    viewOffice.hidden = target !== 'office';
     viewHistory.hidden = target !== 'history';
 
     setActiveSidebarNav(target);
@@ -503,7 +505,11 @@
       $('#dash-topbar-sub').textContent = 'Traffic Mode · Plan your journey and estimate arrival using manual inputs.';
       initTrafficDefaults();
       updateTrafficEstimates();
-    } else if (target === 'student' || target === 'office') {
+    } else if (target === 'office') {
+      $('#dash-topbar-sub').textContent = 'Office Mode · Make every meeting count with local punctuality tracking.';
+      initOfficeDefaults();
+      renderOfficeStats();
+    } else if (target === 'student') {
       populateModeForm(target);
       if (!expectedTimeInput.value) setDefaultExpectedTime(15);
       $('#dash-topbar-sub').textContent = `${MODE_META[target].label} · Ready to record your next arrival.`;
@@ -795,6 +801,7 @@
     if (record.mode === 'traffic' && record.startLocation && record.destination) {
       viewOverview.hidden = true;
       viewTracker.hidden = true;
+      viewOffice.hidden = true;
       viewHistory.hidden = true;
       viewTraffic.hidden = false;
       setActiveSidebarNav('traffic');
@@ -802,9 +809,22 @@
       return;
     }
 
+    if (record.mode === 'office' && record.employeeName) {
+      viewOverview.hidden = true;
+      viewTracker.hidden = true;
+      viewTraffic.hidden = true;
+      viewHistory.hidden = true;
+      viewOffice.hidden = false;
+      setActiveSidebarNav('office');
+      renderOfficeStats();
+      showOfficeReport(record);
+      return;
+    }
+
     if (viewTracker.hidden) {
       viewOverview.hidden = true;
       viewTraffic.hidden = true;
+      viewOffice.hidden = true;
       viewHistory.hidden = true;
       viewTracker.hidden = false;
       populateModeForm(record.mode);
@@ -876,6 +896,10 @@
     if (heroRate) {
       const pct = total === 0 ? 0 : Math.round((onTimeCount / total) * 100);
       heroRate.textContent = `${pct}%`;
+    }
+
+    if (typeof renderOfficeStats === 'function') {
+      renderOfficeStats();
     }
   }
 
@@ -1456,8 +1480,357 @@
     trStartInput.focus();
   });
 
+  // ---------- Phase 5: Office Tracking Module ----------
+  const offForm = $('#office-form');
+  const offActive = $('#off-active');
+  const offReport = $('#off-report');
+  const offNameInput = $('#off-name');
+  const offDeptInput = $('#off-dept');
+  const offCompanyInput = $('#off-company');
+  const offActivityInput = $('#off-activity');
+  const offDateInput = $('#off-date');
+  const offStartInput = $('#off-start');
+  const offExpectedInput = $('#off-expected');
+  const offError = $('#off-error');
+
+  let offType = 'Office Arrival Tracking';
+  let offSession = null;
+  let offInterval = null;
+  let offLastReportText = '';
+
+  const OFFICE_MESSAGES = {
+    early: 'Early arrival noted. Setting a remarkably high bar for the rest of the team.',
+    ontime: 'Right on schedule — polished, punctual, and coffee in hand.',
+    grace: 'Your meeting started. Your chair is still waiting!',
+    late: 'Your meeting started. Your chair is still waiting!'
+  };
+
+  function toYYYYMMDD(date) {
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
+  function initOfficeDefaults() {
+    if (!offDateInput.value) offDateInput.value = toYYYYMMDD(new Date());
+    if (!offStartInput.value) {
+      const startD = new Date(Date.now() + 15 * 60000);
+      offStartInput.value = toHHMM(startD);
+    }
+    if (!offExpectedInput.value) {
+      offExpectedInput.value = offStartInput.value;
+    }
+  }
+
+  function renderOfficeStats() {
+    const officeRecords = history.filter((item) => item.mode === 'office');
+    const total = officeRecords.length;
+    const onTimeCount = officeRecords.filter((item) => item.delaySeconds <= 30).length;
+    const totalDelaySec = officeRecords.reduce((sum, item) => sum + Math.max(0, item.delaySeconds), 0);
+    const avgDelayMin = total === 0 ? 0 : totalDelaySec / total / 60;
+
+    // Calculate most punctual employee from user-created records only
+    let mvpName = '—';
+    const byEmployee = new Map();
+    officeRecords.forEach((item) => {
+      const emp = (item.employeeName || '').trim();
+      if (!emp) return;
+      const entry = byEmployee.get(emp) || { name: emp, totalDelay: 0, count: 0, onTime: 0 };
+      entry.totalDelay += Math.max(0, item.delaySeconds);
+      entry.count += 1;
+      if (item.delaySeconds <= 30) entry.onTime += 1;
+      byEmployee.set(emp, entry);
+    });
+
+    if (byEmployee.size > 0) {
+      const sorted = Array.from(byEmployee.values()).sort((a, b) => {
+        const avgA = a.totalDelay / a.count;
+        const avgB = b.totalDelay / b.count;
+        if (avgA !== avgB) return avgA - avgB;
+        return b.onTime - a.onTime;
+      });
+      mvpName = sorted[0].name;
+    }
+
+    const totalEl = $('#off-stat-total');
+    if (totalEl) totalEl.textContent = String(total);
+    const avgEl = $('#off-stat-avg');
+    if (avgEl) avgEl.textContent = avgDelayMin === 0 ? '0 min' : `${avgDelayMin.toFixed(1)} min`;
+    const onTimeEl = $('#off-stat-ontime');
+    if (onTimeEl) onTimeEl.textContent = String(onTimeCount);
+    const mvpEl = $('#off-stat-mvp');
+    if (mvpEl) mvpEl.textContent = mvpName;
+
+    // Side panel mini recent office logs
+    const recentList = $('#off-recent-list');
+    if (recentList) {
+      if (officeRecords.length === 0) {
+        recentList.innerHTML = `<p class="office-mini-empty">No office records yet. Create your first tracking activity.</p>`;
+      } else {
+        recentList.innerHTML = officeRecords
+          .slice(0, 4)
+          .map(
+            (r) => `
+          <div class="office-mini-item">
+            <div class="office-mini-item-top">
+              <strong>${escapeHtml(r.activity)}</strong>
+              <span class="status-badge ${r.statusClass}">${formatDelayShort(r.delaySeconds)}</span>
+            </div>
+            <span>${escapeHtml(r.employeeName || 'Employee')} · ${escapeHtml(r.department || 'Office')} · ${formatTime24To12(r.actualTime)}</span>
+          </div>`
+          )
+          .join('');
+      }
+    }
+  }
+
+  function showOfficeFormView() {
+    offForm.hidden = false;
+    offActive.hidden = true;
+    offReport.hidden = true;
+    clearInterval(offInterval);
+    offInterval = null;
+    offSession = null;
+  }
+
+  function updateOfficeCountdown() {
+    if (!offSession) return;
+    const now = Date.now();
+    const remainingSec = Math.ceil((offSession.expectedTimestamp - now) / 1000);
+    const totalSec = Math.max(1, Math.ceil((offSession.expectedTimestamp - offSession.startTimestamp) / 1000));
+    const clockEl = $('#off-countdown-clock');
+    const labelEl = $('#off-countdown-label');
+    const statusBadge = $('#off-active-status');
+    const barFill = $('#off-countdown-bar');
+
+    if (remainingSec > 0) {
+      labelEl.textContent = 'Time Remaining';
+      clockEl.textContent = formatHMS(remainingSec);
+      clockEl.classList.remove('late', 'warn');
+      if (remainingSec <= 60) {
+        clockEl.classList.add('warn');
+        statusBadge.textContent = 'Final Minute';
+        statusBadge.className = 'status-badge status-warn';
+      } else {
+        statusBadge.textContent = 'On Track';
+        statusBadge.className = 'status-badge status-ok';
+      }
+      const pct = Math.max(4, Math.min(100, (remainingSec / totalSec) * 100));
+      barFill.style.width = `${pct}%`;
+      barFill.style.background = '';
+    } else {
+      const lateSec = Math.abs(remainingSec);
+      labelEl.textContent = lateSec <= 300 ? 'BAS 5 MIN Grace Zone' : 'Meeting Started';
+      clockEl.textContent = `+${formatHMS(lateSec)}`;
+      clockEl.classList.remove('warn');
+      clockEl.classList.add(lateSec <= 300 ? 'warn' : 'late');
+      statusBadge.textContent = lateSec <= 300 ? 'BAS 5 MIN' : 'Delayed';
+      statusBadge.className = `status-badge ${lateSec <= 300 ? 'status-warn' : 'status-late'}`;
+      barFill.style.width = '100%';
+      barFill.style.background = lateSec <= 300 ? '#f59e0b' : '#ef4444';
+    }
+  }
+
+  function showOfficeReport(record) {
+    const badge = $('#off-report-badge');
+    badge.textContent = record.statusLabel;
+    badge.className = `status-badge ${record.statusClass}`;
+    $('#off-report-delta').textContent = formatDelayShort(record.delaySeconds);
+    $('#off-report-title').textContent = record.reportTitle;
+    $('#off-report-message').textContent = `"${record.reportMessage}"`;
+
+    $('#off-rep-employee').textContent = record.employeeName || '-';
+    $('#off-rep-org').textContent = [record.department, record.company].filter(Boolean).join(' · ') || '-';
+    $('#off-rep-activity').textContent = record.activity || '-';
+    $('#off-rep-sched').textContent = `${record.scheduledDate || record.date} · ${formatTime24To12(record.scheduledStart || record.expectedTime)}`;
+    $('#off-rep-exp').textContent = formatTime24To12(record.expectedTime);
+    $('#off-rep-actual').textContent = formatTime24To12(record.actualTime);
+
+    offLastReportText = [
+      'BAS 5 MIN Office Report',
+      `Employee: ${record.employeeName || '-'} (${record.department || '-'}, ${record.company || '-'})`,
+      `Activity: ${record.activity} (${record.category || 'Office'})`,
+      `Scheduled: ${record.scheduledDate || record.date} at ${formatTime24To12(record.scheduledStart || record.expectedTime)}`,
+      `Expected Arrival: ${formatTime24To12(record.expectedTime)} | Actual Arrival: ${formatTime24To12(record.actualTime)}`,
+      `Status: ${record.statusLabel} (${formatDelayShort(record.delaySeconds)})`,
+      `"${record.reportMessage}"`
+    ].join('\n');
+
+    offForm.hidden = true;
+    offActive.hidden = true;
+    offReport.hidden = false;
+  }
+
+  // Bind Office Mode events
+  $('#office-back-overview').addEventListener('click', () => switchDashView('overview'));
+
+  $$('.office-type-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      offType = card.dataset.officeType;
+      $$('.office-type-card').forEach((c) => {
+        const active = c === card;
+        c.classList.toggle('active', active);
+        c.setAttribute('aria-pressed', String(active));
+      });
+    });
+  });
+
+  $$('[data-off-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mins = parseInt(btn.dataset.offPreset, 10);
+      const d = new Date(Date.now() + mins * 60000);
+      offDateInput.value = toYYYYMMDD(d);
+      offStartInput.value = toHHMM(d);
+      offExpectedInput.value = toHHMM(d);
+      offError.hidden = true;
+    });
+  });
+
+  offForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const employeeName = offNameInput.value.trim();
+    const department = offDeptInput.value.trim();
+    const company = offCompanyInput.value.trim();
+    const activity = offActivityInput.value.trim();
+    const scheduledDate = offDateInput.value;
+    const scheduledStart = offStartInput.value;
+    const expectedTime = offExpectedInput.value;
+
+    if (!employeeName || !department || !company || !activity) {
+      offError.textContent = 'Please fill in employee name, department, office name, and activity.';
+      offError.hidden = false;
+      return;
+    }
+    if (!scheduledDate || !scheduledStart || !expectedTime) {
+      offError.textContent = 'Please select the scheduled date, start time, and expected arrival time.';
+      offError.hidden = false;
+      return;
+    }
+
+    offError.hidden = true;
+
+    const [yy, mo, dd] = scheduledDate.split('-').map(Number);
+    const [hh, mm] = expectedTime.split(':').map(Number);
+    const expectedDate = new Date(yy, mo - 1, dd, hh, mm, 0, 0);
+
+    offSession = {
+      officeType: offType,
+      employeeName,
+      department,
+      company,
+      activity,
+      scheduledDate,
+      scheduledStart,
+      expectedTime,
+      expectedTimestamp: expectedDate.getTime(),
+      startTimestamp: Date.now()
+    };
+
+    $('#off-active-type').textContent = offType.replace(' Tracking', '');
+    $('#off-active-activity').textContent = activity;
+    $('#off-active-meta').textContent = `${employeeName} · ${department} · ${company}`;
+    $('#off-live-sched').textContent = formatTime24To12(scheduledStart);
+    $('#off-live-exp').textContent = formatTime24To12(expectedTime);
+
+    offForm.hidden = true;
+    offReport.hidden = true;
+    offActive.hidden = false;
+
+    updateOfficeCountdown();
+    clearInterval(offInterval);
+    offInterval = setInterval(updateOfficeCountdown, 1000);
+    showToast(`Office countdown started for "${activity}"`);
+  });
+
+  $('#off-cancel-btn').addEventListener('click', () => {
+    showOfficeFormView();
+    showToast('Office activity cancelled.');
+  });
+
+  $('#off-mark-arrived-btn').addEventListener('click', () => {
+    if (!offSession) return;
+    clearInterval(offInterval);
+    offInterval = null;
+
+    const now = new Date();
+    const delaySeconds = Math.round((now.getTime() - offSession.expectedTimestamp) / 1000);
+
+    let statusLabel = 'On Time';
+    let statusClass = 'status-ok';
+    let reportTitle = 'Executive-Level Punctuality';
+    let reportMessage = OFFICE_MESSAGES.ontime;
+
+    if (delaySeconds < -30) {
+      statusLabel = 'Early Arrival';
+      statusClass = 'status-ok';
+      reportTitle = 'Ahead of Schedule';
+      reportMessage = OFFICE_MESSAGES.early;
+    } else if (delaySeconds > 300) {
+      statusLabel = 'Delayed';
+      statusClass = 'status-late';
+      reportTitle = 'Your meeting started. Your chair is still waiting!';
+      reportMessage = OFFICE_MESSAGES.late;
+    } else if (delaySeconds > 30) {
+      statusLabel = 'BAS 5 MIN';
+      statusClass = 'status-warn';
+      reportTitle = 'Your meeting started. Your chair is still waiting!';
+      reportMessage = OFFICE_MESSAGES.grace;
+    }
+
+    const record = {
+      id: `office-${Date.now()}`,
+      mode: 'office',
+      category: offSession.officeType.replace(' Tracking', ''),
+      employeeName: offSession.employeeName,
+      department: offSession.department,
+      company: offSession.company,
+      location: `${offSession.department} · ${offSession.company}`,
+      activity: offSession.activity,
+      scheduledDate: offSession.scheduledDate,
+      scheduledStart: offSession.scheduledStart,
+      expectedTime: offSession.expectedTime,
+      actualTime: toHHMM(now),
+      delaySeconds,
+      reason: offSession.officeType,
+      statusLabel,
+      statusClass,
+      reportTitle,
+      reportMessage,
+      date: formatDateStamp(now)
+    };
+
+    history.unshift(record);
+    saveHistory(history);
+    renderStats();
+    renderRecentActivity();
+    renderHistory();
+
+    showOfficeReport(record);
+    showToast('Actual arrival recorded! Office stats updated.');
+  });
+
+  $('#off-copy-report-btn').addEventListener('click', () => {
+    if (!offLastReportText) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(offLastReportText).then(
+        () => showToast('Office report copied to clipboard!'),
+        () => showToast('Could not copy automatically.')
+      );
+    } else {
+      showToast('Report ready to share!');
+    }
+  });
+
+  $('#off-report-overview-btn').addEventListener('click', () => switchDashView('overview'));
+
+  $('#off-new-btn').addEventListener('click', () => {
+    offActivityInput.value = '';
+    initOfficeDefaults();
+    showOfficeFormView();
+    offActivityInput.focus();
+  });
+
   // Initial render (strictly zero values when no data)
   initTrafficDefaults();
+  initOfficeDefaults();
   updateTrafficEstimates();
   renderSideMeme();
   renderReportMeme();
